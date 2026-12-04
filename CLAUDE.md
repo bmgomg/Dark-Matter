@@ -33,7 +33,8 @@ from the prototype, `edgewise.html`, and its brief, `edgewise-brief.md` (rules, 
   (`GLIDE_MS`). Its old cell is left cleared (0), so marking it again costs. The strip below the tray shows "Moving a
   planet costs $1." (`MSG_MOVE`) while it's carried. The tap hint gets a line under it, "Drag a planet to move it —
   $1.", while there's a planet on the map (it stays after a move, as the tap hint does: the designer's call, also a
-  reminder of the price).
+  reminder of the price). The tap hint is "Tap a cell to place a planet."; its "Blank cells count as empty." went (the
+  designer found it confusing: the game ending by itself once the planets are right shows it).
 
 ## Look: deep space
 

@@ -4,7 +4,9 @@
 	import { pushIn, pushOut, slideX } from './utils';
 
 	const SWIPE = 'Swipe the planets or tap the arrows to turn the map 90°. Hold an arrow to turn 180°.';
-	const TAP = 'Tap a cell to place a planet. Blank cells count as empty.';
+	// (it said "Blank cells count as empty." too, which the designer found confusing; the game ending by itself once the
+	// planets are right shows it)
+	const TAP = 'Tap a cell to place a planet.';
 	// a line under it while there's a planet on the map, to move
 	const DRAG = `Drag a planet to move it — $${COST_CHANGE}.`;
 
