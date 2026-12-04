@@ -1,5 +1,5 @@
 <script>
-	import { MSG_THINK_TWICE, STRIP_SLIDE_MS } from './const';
+	import { MSG_MOVE, MSG_THINK_TWICE, STRIP_SLIDE_MS } from './const';
 	import { ss } from './shared.svelte';
 	import { pushIn, pushOut, slideX } from './utils';
 
@@ -8,8 +8,12 @@
 
 	// Down by the palette: with a cell selected, or the keyboard's cursor on one (a number key marks it at once), the
 	// warning that changing a mark costs; otherwise what to do next, in the palette's place. The game-over message is the
-	// prompts' (Actions).
+	// prompts' (Actions). A planet being dragged: what the move costs.
 	const message = $derived.by(() => {
+		if (ss.drag) {
+			return MSG_MOVE;
+		}
+
 		if (ss.sel || ss.cursorOn) {
 			return MSG_THINK_TWICE;
 		}

@@ -22,6 +22,16 @@ from the prototype, `edgewise.html`, and its brief, `edgewise-brief.md` (rules, 
   solution, after a confirmation ("Average will be affected — give up?" / No). The map changes over to the solution
   through a transition: the wrong planets shrink and fade, then the true ones grow in, cell by cell from the
   north-west corner.
+- A planet on the map can be dragged to another cell (the designer's wish), always for `COST_CHANGE` ($1), as one
+  change of mind (`startDrag`, `endDrag` in `shared.svelte.js`; the pointer side in `Board.svelte`). Only onto a blank
+  cell: on another planet, its own cell or off the map, it goes back, free (so no swap or overwrite, which would be two
+  changes by hand). Pointer only, no keyboard way (the designer's call). Only with the board at rest: a drag can't start
+  while it turns, and a turn starting mid-drag (an arrow key) calls it off. A press becomes a drag past `DRAG_PX` (8 px),
+  short of that it's a tap. The planet follows from where it was grabbed; under a finger it rises to float above it, and
+  the cell it goes to is the one under the planet, lit gold if it can go there (the hover tint is off while dragging).
+  It stays faint in its own cell while carried, a little larger, with a shadow, and glides into place when let go
+  (`GLIDE_MS`). Its old cell is left cleared (0), so marking it again costs. The strip below the tray shows "Moving a
+  planet costs $1." (`MSG_MOVE`) while it's carried.
 
 ## Look: deep space
 
@@ -147,6 +157,8 @@ is heard only if the splash was tapped, and a phone's first tap is silent (a tou
   page moves. The shortcuts card: `card` in (with a chime) and out.
 - The map: `select`, `deselect` (quiet when a button's tap let it go); `place` a planet, its note by size (the giant
   lowest); `change` (another planet, or cleared) with a `coin` for the dollar; Clear All, a sweep and a coin a planet.
+  A drag: `lift` as it's picked up (a softer pop), `change` when it moves, `putBack` (a soft drop) when it goes back,
+  `bump` when let go on another planet.
   The cursor: `tick` a move, `bump` at the edge, `tock` put away. A spent swatch, or an arrow or key while a turn plays
   out or the map flips: `bump`.
 - Turning: `turn`, a rush of air panned the way the lineups slide, over the turn's length, a half turn's lower; `coin`
@@ -176,8 +188,8 @@ As in Mixed Results and Bits and Pieces (the designer's proposal). Each game sta
 turn costs `COST_TURN` ($1), a quarter or a half alike (so each new side costs $1, and all four still cost $3), every
 turn, a side seen before too; turns after the game ends are free. A swipe is one move however far it goes, charged by
 where it lands: $1 on another side, $0 full circle on the same one. The
-first mark in a cell is free; any change after that costs `COST_CHANGE` ($1): another size, or clearing it
-(`pzl.marks`: -1 never marked, 0 cleared, 1–3 a planet; `pzl.turns`, `pzl.changes`). Clear All (toolbar, after
+first mark in a cell is free; any change after that costs `COST_CHANGE` ($1): another size, clearing it, or dragging
+its planet to a blank cell (one change, wherever it goes) (`pzl.marks`: -1 never marked, 0 cleared, 1–3 a planet; `pzl.turns`, `pzl.changes`). Clear All (toolbar, after
 Back; `clearAll`) clears every planet on the map at `COST_CHANGE` each, as by hand, after a prompt that names the price
 ("Clear 3 planets — $3?" / No; the designer's call: a convenience, not a loophole). The scoreboard: the level's
 stats, led by its difficulty (solved M/N, N the plays; average and best balance; the best only from games solved), then

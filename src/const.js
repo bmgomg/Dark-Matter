@@ -77,5 +77,7 @@ export const COST_CHANGE = 1;
 // the palette: at the selected cell, on the map (being tried), or below the tray (as before)
 export const PALETTE_AT_CELL = true;
 export const MSG_THINK_TWICE = `Think twice — changing your mind costs $${COST_CHANGE}.`;
+// while a planet is dragged: a move is one change of mind, wherever it goes
+export const MSG_MOVE = `Moving a planet costs $${COST_CHANGE}.`;
 // how long the game-over message stays before Play new takes its place
 export const OVER_MS = 4000;

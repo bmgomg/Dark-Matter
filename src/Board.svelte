@@ -1,9 +1,10 @@
 <script>
 	import { cubicOut } from 'svelte/easing';
+	import { Tween } from 'svelte/motion';
 	import { CELL_DELAY_MS, FLIP_PERSPECTIVE, GROW_GAP_MS, MAP, NAMES, PALETTE_AT_CELL, R, SIDES } from './const';
 	import Picker from './Picker.svelte';
 	import Planet from './Planet.svelte';
-	import { deselect, hideCursor, isOver, select, showCursor, sideAt, ss } from './shared.svelte';
+	import { canDrag, deselect, endDrag, hideCursor, isOver, select, showCursor, sideAt, ss, startDrag } from './shared.svelte';
 
 	// The player's map, seen from above, the side they're viewing from at the bottom. It turns with the board,
 	// following the swipe on the tray below; the planets on it stay upright, lit from the upper left.
@@ -22,9 +23,9 @@
 	// the keyboard's cell, while it shows (shared.svelte.js); a selected cell has a look of its own
 	const cursor = $derived(ss.cursorOn && ss.cursor ? ss.cursor[0] * N + ss.cursor[1] : -1);
 
-	// a point of the map turned with the board, clockwise on screen
-	const turned = (x, y) => {
-		const t = (ss.angle * Math.PI) / 180;
+	// a point of the map turned with the board, clockwise on screen (or, by -angle, a point on screen back onto the map)
+	const turned = (x, y, deg = ss.angle) => {
+		const t = (deg * Math.PI) / 180;
 		const c = Math.cos(t);
 		const s = Math.sin(t);
 		return [x * c - y * s, x * s + y * c];
@@ -81,6 +82,171 @@
 			});
 	});
 
+	// Moving a planet by dragging it (shared.svelte.js has the rules and the price). A press on a planet becomes a drag
+	// once the pointer has gone DRAG_PX from where it came down; short of that it's a tap, which selects the cell as
+	// ever. The planet follows the pointer from where it was grabbed; under a finger, which would hide it, it rises to
+	// float above it. The cell it goes to is the one under the planet, not the pointer. Let go, it glides into the cell
+	// it moved to, or back to its own, so no planet jumps. Positions while carried are on screen, in the board's units.
+	const DRAG_PX = 8;
+	// carried, a planet is this much larger
+	const CARRY_SCALE = 1.12;
+	const GLIDE_MS = 140;
+
+	let svg;
+	// a press on a planet that may become a drag: { i, j, v, x, y (on screen, in px), pointerId, touch }
+	let press = null;
+	// the drag: as the press, plus px, py, the pointer, and gx, gy, the planet's centre from it when it was grabbed
+	let drag = $state(null);
+	// a finger's lift, 0 to 1, taking the planet from where it was grabbed to above the finger
+	const rise = new Tween(0, { duration: 160, easing: cubicOut });
+	// the planet let go, gliding: { v, from, to (on the map, before turning), hide: the cell it's gliding to }
+	let fly = $state(null);
+	const glide = new Tween(0, { duration: GLIDE_MS, easing: cubicOut });
+	// the click that follows a drag's release is no tap
+	let swallow = false;
+
+	// a pointer's place in the board's units, on screen
+	const toBoard = (e) => {
+		const r = svg.getBoundingClientRect();
+		return [((e.clientX - r.left) * 450) / r.width - 225, ((e.clientY - r.top) * 350) / r.height - 175];
+	};
+
+	const radius = (v) => (R[v] / 100) * cell;
+
+	// the carried planet's centre, on screen
+	const carried = $derived.by(() => {
+		if (!drag) {
+			return null;
+		}
+
+		const k = rise.current;
+		const lift = drag.touch ? radius(drag.v) + 0.3 * cell : 0;
+		return [drag.px + drag.gx * (1 - k), drag.py + drag.gy * (1 - k) - lift * k];
+	});
+
+	// the cell under the carried planet, [i, j], or null off the map
+	const over = $derived.by(() => {
+		if (!carried) {
+			return null;
+		}
+
+		const [x, y] = turned(...carried, -ss.angle);
+		const i = Math.floor((y + HALF) / cell);
+		const j = Math.floor((x + HALF) / cell);
+		return i >= 0 && i < N && j >= 0 && j < N ? [i, j] : null;
+	});
+
+	// the cell it would move to, lit: a blank one, not its own
+	const dropId = $derived(over && pzl.marks[over[0]][over[1]] < 1 ? over[0] * N + over[1] : -1);
+
+	// the cell whose planet isn't drawn in it: the one being carried from, or the one a planet is gliding to
+	const hidden = $derived(drag ? drag.i * N + drag.j : fly ? fly.hide : -1);
+	const visible = $derived(hidden < 0 ? marks : marks.filter((m) => m.id !== `${Math.floor(hidden / N)}-${hidden % N}-${m.v}`));
+
+	// the planet let go: on a blank cell it moves there (and pays), anywhere else it goes back
+	const drop = (to) => {
+		const d = drag;
+		const from = turned(...carried, -ss.angle);
+		const moved = endDrag(to);
+		const [i, j] = moved ? to : [d.i, d.j];
+		const f = { v: d.v, from, to: center(i, j), hide: i * N + j };
+
+		press = null;
+		drag = null;
+		fly = f;
+		glide.set(0, { duration: 0 });
+		glide.set(1).then(() => {
+			if (fly === f) {
+				fly = null;
+			}
+		});
+	};
+
+	const onPointerDown = (e) => {
+		hideCursor();
+		swallow = false;
+
+		const id = e.target.dataset?.cell;
+
+		if (id === undefined || !e.isPrimary || drag || fly) {
+			return;
+		}
+
+		const i = Math.floor(id / N);
+		const j = id % N;
+		const v = pzl.marks[i][j];
+
+		if (v > 0 && canDrag()) {
+			press = { i, j, v, x: e.clientX, y: e.clientY, pointerId: e.pointerId, touch: e.pointerType !== 'mouse' };
+		}
+	};
+
+	$effect(() => {
+		const onMove = (e) => {
+			if (!press || e.pointerId !== press.pointerId) {
+				return;
+			}
+
+			if (drag) {
+				[drag.px, drag.py] = toBoard(e);
+				return;
+			}
+
+			if (Math.hypot(e.clientX - press.x, e.clientY - press.y) < DRAG_PX) {
+				return;
+			}
+
+			if (!canDrag()) {
+				press = null;
+				return;
+			}
+
+			const [px, py] = toBoard(e);
+			const [cx, cy] = turned(...center(press.i, press.j));
+
+			drag = { ...press, px, py, gx: cx - px, gy: cy - py };
+			rise.set(0, { duration: 0 });
+
+			if (press.touch) {
+				rise.set(1);
+			}
+
+			startDrag(press.i, press.j);
+		};
+
+		const onUp = (e, cancelled = false) => {
+			if (!press || e.pointerId !== press.pointerId) {
+				return;
+			}
+
+			if (drag) {
+				swallow = true;
+				drop(cancelled ? null : over);
+			}
+
+			press = null;
+		};
+
+		const onCancel = (e) => onUp(e, true);
+
+		window.addEventListener('pointermove', onMove);
+		window.addEventListener('pointerup', onUp);
+		window.addEventListener('pointercancel', onCancel);
+
+		return () => {
+			window.removeEventListener('pointermove', onMove);
+			window.removeEventListener('pointerup', onUp);
+			window.removeEventListener('pointercancel', onCancel);
+		};
+	});
+
+	// a turn setting off, a prompt, Back or the game's end calls a drag off: the planet goes back
+	$effect(() => {
+		if (drag && (!ss.drag || !canDrag())) {
+			drop(null);
+		}
+	});
+
 	// the plate's edge on the side facing the player, before turning: South, East, North, West
 	const E = HALF + 8;
 	const EDGES = [
@@ -131,6 +297,11 @@
 
 	// a tap on a cell selects it (or lets it go); a tap elsewhere on the map lets the selected one go
 	const onClick = (e) => {
+		if (swallow) {
+			swallow = false;
+			return;
+		}
+
 		const id = e.target.dataset?.cell;
 
 		if (id !== undefined) {
@@ -151,8 +322,10 @@
 <div class="flipper">
 	<!-- svelte-ignore a11y_click_events_have_key_events -->
 	<svg
+		bind:this={svg}
 		class="board"
 		class:locked={isOver()}
+		class:dragging={!!drag}
 		viewBox="-225 -175 450 350"
 		style:transform={ss.flip ? `perspective(${FLIP_PERSPECTIVE}px) rotateX(${ss.flip * 90}deg)` : null}
 		role="grid"
@@ -162,7 +335,7 @@
 		onclick={onClick}
 		onfocus={onFocus}
 		onblur={hideCursor}
-		onpointerdown={hideCursor}
+		onpointerdown={onPointerDown}
 	>
 		<defs>
 			<radialGradient id="cell-fill" cx="0.5" cy="0.45" r="0.75">
@@ -195,6 +368,8 @@
 					rx="7"
 					class="cell"
 					class:sel={c.id === sel}
+					class:full={shown[c.i][c.j] > 0}
+					class:drop={c.id === dropId}
 					id="cell-{c.id}"
 					data-cell={c.id}
 					role="gridcell"
@@ -225,7 +400,7 @@
 
 		<!-- hidden, not gone, while the standing ones show: they take over with no frame to paint new ones in -->
 		<g style:visibility={ss.stand ? 'hidden' : null}>
-			{#each marks as m (m.id)}
+			{#each visible as m (m.id)}
 				<g in:grow={{ x: m.x, y: m.y, delay: m.delay + GROW_GAP_MS, duration: 450 }} out:grow={{ x: m.x, y: m.y, delay: m.delay, duration: 250 }}>
 					<g class:beat={won} style="--delay: {m.delay}ms;">
 						<Planet x={m.x} y={m.y} r={m.r} size={m.v} klass={won ? 'pulse' : ''} style="--delay: {m.delay}ms;" />
@@ -233,6 +408,19 @@
 				</g>
 			{/each}
 		</g>
+
+		<!-- a planet being moved: faint in its cell, and carried over the rest; then gliding into its new cell, or back -->
+		{#if drag}
+			{@const [x, y] = turned(...center(drag.i, drag.j))}
+			<Planet {x} {y} r={radius(drag.v)} size={drag.v} style="opacity: 0.3;" />
+			<g class="carried">
+				<Planet x={carried[0]} y={carried[1]} r={radius(drag.v) * CARRY_SCALE} size={drag.v} />
+			</g>
+		{:else if fly}
+			{@const k = glide.current}
+			{@const [x, y] = turned(fly.from[0] + (fly.to[0] - fly.from[0]) * k, fly.from[1] + (fly.to[1] - fly.from[1]) * k)}
+			<Planet {x} {y} r={radius(fly.v) * (CARRY_SCALE - (CARRY_SCALE - 1) * k)} size={fly.v} />
+		{/if}
 
 		<!-- over the planets, so a large one can't hide it -->
 		{#if cursor >= 0 && cursor !== sel}
@@ -325,13 +513,35 @@
 	}
 
 	@media (hover: hover) {
-		.board:not(.locked) .cell:hover {
+		.board:not(.locked):not(.dragging) .cell:hover {
 			fill: #5a4fe0;
 		}
 	}
 
+	/* a planet can be picked up and moved */
+	.board:not(.locked) .cell.full {
+		cursor: grab;
+	}
+
 	.locked .cell {
 		cursor: default;
+	}
+
+	.board.dragging,
+	.board.dragging .cell {
+		cursor: grabbing;
+	}
+
+	/* the blank cell a carried planet would move to */
+	.board .cell.drop {
+		fill: #5a4fe0;
+		stroke: #ffd77a;
+		stroke-opacity: 1;
+		stroke-width: 2;
+	}
+
+	.carried {
+		filter: drop-shadow(0 6px 6px #000c);
 	}
 
 	/* the cell being marked */
