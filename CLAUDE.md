@@ -32,7 +32,8 @@ from the prototype, `edgewise.html`, and its brief, `edgewise-brief.md` (rules, 
   It stays faint in its own cell while carried, a little larger, with a shadow, and glides into place when let go
   (`GLIDE_MS`). Its old cell is left cleared (0), so marking it again costs. The strip below the tray shows "Moving a
   planet costs $1." (`MSG_MOVE`) while it's carried. The tap hint gets a line under it, "Drag a planet to move it —
-  $1.", while there's a planet on the map and the player hasn't moved one this session (`ss.moved`, as `ss.swiped`).
+  $1.", while there's a planet on the map (it stays after a move, as the tap hint does: the designer's call, also a
+  reminder of the price).
 
 ## Look: deep space
 
