@@ -100,7 +100,8 @@
 	// a finger's lift, 0 to 1, taking the planet from where it was grabbed to above the finger
 	const rise = new Tween(0, { duration: 160, easing: cubicOut });
 	// the planet let go, gliding: { v, from, to (on the map, before turning), hide: the cell it's gliding to }
-	let fly = $state(null);
+	// (raw, so the glide that set it can tell it still is: a deep state is a proxy, never equal to what was put in)
+	let fly = $state.raw(null);
 	const glide = new Tween(0, { duration: GLIDE_MS, easing: cubicOut });
 	// the click that follows a drag's release is no tap
 	let swallow = false;
