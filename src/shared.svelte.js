@@ -631,6 +631,8 @@ export const endDrag = (to) => {
 	pzl.marks[i][j] = 0;
 	pzl.changes += 1;
 	ss.cursor = to;
+	// the player knows how to move a planet now: the hint's line on it goes, till the next session
+	ss.moved = true;
 	sfx.change(v);
 
 	if (matches(pzl)) {

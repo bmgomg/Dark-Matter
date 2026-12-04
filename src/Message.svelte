@@ -1,10 +1,12 @@
 <script>
-	import { MSG_MOVE, MSG_THINK_TWICE, STRIP_SLIDE_MS } from './const';
-	import { ss } from './shared.svelte';
+	import { COST_CHANGE, MSG_MOVE, MSG_THINK_TWICE, STRIP_SLIDE_MS } from './const';
+	import { planetCount, ss } from './shared.svelte';
 	import { pushIn, pushOut, slideX } from './utils';
 
 	const SWIPE = 'Swipe the planets or tap the arrows to turn the map 90°. Hold an arrow to turn 180°.';
 	const TAP = 'Tap a cell to place a planet. Blank cells count as empty.';
+	// a line under it once there's a planet on the map, till the player has moved one (this session, as with turning)
+	const DRAG = `Drag a planet to move it — $${COST_CHANGE}.`;
 
 	// Down by the palette: with a cell selected, or the keyboard's cursor on one (a number key marks it at once), the
 	// warning that changing a mark costs; otherwise what to do next, in the palette's place. The game-over message is the
@@ -22,7 +24,11 @@
 			return 'Charting a new sky…';
 		}
 
-		return ss.swiped ? TAP : SWIPE;
+		if (!ss.swiped) {
+			return SWIPE;
+		}
+
+		return planetCount() && !ss.moved ? `${TAP}\n${DRAG}` : TAP;
 	});
 
 	// Having turned the board, the player moves on to the next hint: it pushes the old one off to the left. Any other
@@ -30,7 +36,7 @@
 	let last;
 
 	const shown = $derived.by(() => {
-		const moved = last === SWIPE && message === TAP;
+		const moved = last === SWIPE && message.startsWith(TAP);
 
 		last = message;
 		return { text: message, moved };
@@ -53,6 +59,7 @@
 		display: grid;
 		width: 365px;
 		text-align: center;
+		white-space: pre-line;
 		font-family: SI;
 		font-size: 20px;
 		line-height: 1.35;
