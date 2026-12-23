@@ -13,8 +13,8 @@
 	import { pushIn, pushOut, slideX, wayAlong } from './utils';
 
 	// what the space below the tray holds: a prompt's answers (a game over is always one: Play new), the palette
-	// with its warning while a cell is selected, or else what to do next
-	const mode = $derived(ss.prompt ? 'prompt' : ss.sel ? 'palette' : 'hint');
+	// with its warning while a cell is selected (or what a move costs while a planet is dragged), or else what to do next
+	const mode = $derived(ss.prompt ? 'prompt' : ss.sel || ss.drag ? 'palette' : 'hint');
 
 	// one pushes another, as the pages do, these three standing in a row in this order: a cell selected pushes the hint
 	// off to the left, and letting it go brings it back from there

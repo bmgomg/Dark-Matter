@@ -231,6 +231,13 @@ export const voices = {
 		coin(k, 0.09);
 	},
 
+	// a planet picked up to be dragged: the pop of one taken off, softer
+	lift: (k) => unplace(k, 0, 0.6),
+
+	// a dragged planet let go where it can't go (its own cell, off the map): back where it was, softly, for nothing
+	// (onto another planet: a bump; onto a blank cell: a change)
+	putBack: (k, v = 2) => place(k, v, 0, 0.45),
+
 	// Clear All: a sweep down the map, and a coin for each planet cleared (the first few)
 	clearAll: (k, n = 1) => {
 		k.noise({ f: 2500, mid: 1200, to: 350, q: 1.4, dur: 0.45, attack: 0.05, vol: 0.09, wet: 0.3 });

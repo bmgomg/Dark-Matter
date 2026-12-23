@@ -37,6 +37,7 @@ export const newStats = () => ({ plays: 0, solved: 0, total: 0, best: 0 });
 // angle: the board's angle on screen, in degrees clockwise; between steps while it turns
 // rise: 1 while the horizon's spheres are still below it (a new puzzle), easing to 0
 // sel: the cell being marked, [i, j], while the palette is up
+// drag: the cell whose planet is being dragged, [i, j], while it is
 // cursor: the keyboard's cell, [i, j]; cursorOn: while it shows, which only keyboard use brings about
 // flip: how far the map is tilted away for a new puzzle, 0 flat to 1 edge-on
 // stand: while a game coming back flips flat, its planets standing up off the map, on its edge at first
@@ -405,6 +406,7 @@ export const onPlay = (id) => {
 		delete ss.prompt;
 		delete ss.message;
 		delete ss.sel;
+		delete ss.drag;
 		delete ss.cursor;
 
 		const job = JSON.parse(localStorage.getItem(appKey()));
@@ -585,6 +587,61 @@ export const mark = (v) => {
 	persist();
 };
 
+// Moving a planet by drag and drop (Board.svelte), by pointer only: one change of mind, so always COST_CHANGE, wherever
+// it goes. Only with the board at rest (a turn under way, or one coming, calls a drag off) and only onto a blank cell.
+export const canDrag = () => !!canPlay() && ss.angle === ss.pzl.step * 90;
+
+// a planet picked up: its cell let go, the cursor put away
+export const startDrag = (i, j) => {
+	const v = ss.pzl.marks[i][j];
+
+	delete ss.sel;
+	delete ss.cursorOn;
+	ss.drag = [i, j];
+	sfx.lift(v);
+};
+
+// The planet dropped on cell `to` ([i, j], or null off the map). Onto another blank cell it moves there, its own cell
+// left cleared, for COST_CHANGE; anywhere else it goes back, for nothing. Returns whether it moved.
+export const endDrag = (to) => {
+	const pzl = ss.pzl;
+	const from = ss.drag;
+
+	delete ss.drag;
+
+	if (!pzl || !from || pzl.over) {
+		return false;
+	}
+
+	const [i, j] = from;
+	const v = pzl.marks[i][j];
+	const here = to && to[0] === i && to[1] === j;
+
+	if (!to || here || pzl.marks[to[0]][to[1]] > 0 || !canDrag()) {
+		if (to && !here && pzl.marks[to[0]][to[1]] > 0) {
+			sfx.bump();
+		} else {
+			sfx.putBack(v);
+		}
+
+		return false;
+	}
+
+	pzl.marks[to[0]][to[1]] = v;
+	pzl.marks[i][j] = 0;
+	pzl.changes += 1;
+	ss.cursor = to;
+	sfx.change(v);
+
+	if (matches(pzl)) {
+		win();
+	} else {
+		persist();
+	}
+
+	return true;
+};
+
 // the planets on the map
 export const planetCount = () => (ss.pzl ? ss.pzl.marks.flat().filter((v) => v > 0).length : 0);
 
@@ -657,6 +714,7 @@ const win = () => {
 // the game-over message holds the button's place for a while, then gives way to Play new
 const gameOver = () => {
 	delete ss.sel;
+	delete ss.drag;
 	delete ss.cursorOn;
 	ss.prompt = PROMPT_PLAY_NEW;
 	ss.overAt = Date.now();
@@ -744,6 +802,7 @@ export const goBack = () => {
 
 	delete ss.prompt;
 	delete ss.sel;
+	delete ss.drag;
 	delete ss.cursorOn;
 
 	// a turn under way lands at once, and is charged; any other motion is dropped
