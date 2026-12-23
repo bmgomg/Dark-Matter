@@ -44,7 +44,8 @@ from the prototype, `edgewise.html`, and its brief, `edgewise-brief.md` (rules, 
   edge. It turns with the board (`ss.angle`), live while the tray is dragged; its planets stay upright. Tap a cell to
   select it (`ss.sel`: gold, pulsing), again to let it go; the map itself doesn't swipe. The board turns with a cell
   selected. No compass letters and no "from the South" label: the designer found them unhelpful (the turning map
-  shows the orientation). (Cursors carrying the brush went with the brushes.)
+  shows the orientation). One corner cell, the north-west, has a brighter border and turns with the board, to help keep one's
+  bearings (the designer's idea). (Cursors carrying the brush went with the brushes.)
 - **Below the tray** (`Game Page.svelte`, the rest of the page's height, its content centred, no separator): with no
   cell selected, the hint (`Message.svelte`: what to do next; the next pushes the first out to the left once the board has turned, by requestAnimationFrame, any other change at once), moved down from above the map at the designer's
   request; with one selected, "Think twice — changing your mind costs $1." The palette (small, medium, large, clear;

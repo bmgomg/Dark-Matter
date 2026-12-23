@@ -194,6 +194,7 @@
 					height={cell - 6}
 					rx="7"
 					class="cell"
+					class:corner={c.id === 0}
 					class:sel={c.id === sel}
 					id="cell-{c.id}"
 					data-cell={c.id}
@@ -322,6 +323,14 @@
 		stroke-opacity: 0.5;
 		cursor: pointer;
 		transition: fill 0.15s;
+	}
+
+	/* the north-west corner, marked to show how the board has turned; only its border differs,
+	   lavender and thinner than the cursor's white one */
+	.cell.corner {
+		stroke: #c4baff;
+		stroke-width: 1.5;
+		stroke-opacity: 0.65;
 	}
 
 	@media (hover: hover) {
