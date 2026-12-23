@@ -30,7 +30,8 @@
 	const BOARD = 'width: 130px; padding: 10px 0 9px;';
 	// three names of different lengths: each pill as wide as its name
 	const DIFFICULTY = 'padding: 10px 12px 9px;';
-	const PICKED = 'background: #ffd77a; color: #14102e; font-weight: 700;';
+	// the picked pill ignores the pointer: there's nothing more to pick
+	const PICKED = 'background: #ffd77a; color: #14102e; font-weight: 700; pointer-events: none;';
 	// the daily's: as wide as their names, as above, with room for a second line, one or two lines keeping the row level
 	const DAILY_OP = 'height: 56px; padding: 0 15px; align-content: center; font-size: 13px; letter-spacing: 0.1em;';
 	// wide enough for what it says after a press, so it holds still
