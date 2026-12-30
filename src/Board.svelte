@@ -1,10 +1,11 @@
 <script>
 	import { cubicOut } from 'svelte/easing';
 	import { Tween } from 'svelte/motion';
-	import { CELL_DELAY_MS, FLIP_PERSPECTIVE, GROW_GAP_MS, MAP, NAMES, PALETTE_AT_CELL, R, SIDES } from './const';
+	import { CELL_DELAY_MS, FLIP_PERSPECTIVE, GROW_GAP_MS, MAP, NAMES, PALETTE_AT_CELL, R, SIDES, SIZE_DEPTH } from './const';
 	import Picker from './Picker.svelte';
 	import Planet from './Planet.svelte';
 	import { canDrag, deselect, endDrag, hideCursor, isOver, select, showCursor, sideAt, ss, startDrag } from './shared.svelte';
+	import { hovering } from './utils';
 
 	// The player's map, seen from above, the side they're viewing from at the bottom. It turns with the board,
 	// following the swipe on the tray below; the planets on it stay upright, lit from the upper left.
@@ -60,27 +61,18 @@
 	});
 
 	// A game coming back (ss.stand): the planets, drawn apart from the tilted map, stay upright and follow their cells
-	// through the flip, the same projection as the map's CSS transform, hovering over the plate as on the itch cover.
-	// Edge-on, their centres are all on one line above the gold edge, and a lane's are concentric, as in the tray (so the
-	// perspective's spread sideways fades out as the map nears edge-on), nearer ones larger and in front; flat, they're
-	// where they are on the map, each over its shadow.
-	const HOVER = 0.62;
-	// how much of the perspective their sizes take (their places take it all): in full, a medium in the front row came out
-	// nearly as large as a giant in the back one, leaving it a thin ring, unlike the tray's (the designer's call)
-	const SIZE_DEPTH = 0.5;
-
-	const standing = $derived.by(() => {
-		const t = (ss.flip * Math.PI) / 2;
-		const c = Math.cos(t);
-		const s = Math.sin(t);
-
-		return [...marks]
+	// through the flip (hovering, in utils.js), hovering over the plate as on the itch cover. Edge-on, their centres are
+	// all on one line above the gold edge, and a lane's are concentric, as in the tray, nearer ones larger and in front;
+	// flat, they're where they are on the map, each over its shadow. The tray's lineup starts on that line too, in front
+	// of them (Tray.svelte).
+	const standing = $derived(
+		[...marks]
 			.sort((a, b) => a.y - b.y)
 			.map((m) => {
-				const k = FLIP_PERSPECTIVE / (FLIP_PERSPECTIVE - m.y * s);
-				return { ...m, x: m.x * (1 + (k - 1) * c), y: m.y * c * k - HOVER * cell * s, r: m.r * (1 + (k - 1) * SIZE_DEPTH) };
-			});
-	});
+				const { x, y, k } = hovering(m.x, m.y, cell, ss.flip);
+				return { ...m, x, y, r: m.r * (1 + (k - 1) * SIZE_DEPTH) };
+			})
+	);
 
 	// Moving a planet by dragging it (shared.svelte.js has the rules and the price). A press on a planet becomes a drag
 	// once the pointer has gone DRAG_PX from where it came down; short of that it's a tap, which selects the cell as

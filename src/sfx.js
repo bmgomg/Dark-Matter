@@ -293,7 +293,7 @@ export const voices = {
 		k.tone({ f: 130, to: 65, dur: 0.22, at: s, vol: 0.08, wet: 0.2 });
 	},
 
-	// the tray's planets growing in, a new puzzle's or a game's coming back: a shimmer, rising
+	// a new puzzle's planets growing in above the map's edge: a shimmer, rising
 	rise: (k) => {
 		[C6, D6, F6, G6, C7].forEach((f, i) => k.tone({ f, dur: 0.6, vol: 0.03, at: i * 0.085, attack: 0.02, wet: 0.6 }));
 	},

@@ -113,17 +113,22 @@ from the prototype, `edgewise.html`, and its brief, `edgewise-brief.md` (rules, 
 - **A game's end**: on a win the map's planets glow, and swell three times (0.5 s each, linear) in a wave from the
   north-west corner. Play new (`playNew`) flips the map a quarter turn about its horizontal axis (`ss.flip`, `FLIP_MS`
   0.5 s, linear), its gold edge coming towards the player, till it's edge-on, makes the next puzzle out of sight, holds
-  there with only the gold edge showing (`FLIP_PAUSE_MS`, 0.5 s; the rim in `Board.svelte`, the plate's thickness on that
+  there edge-on, the new planets growing in above the gold edge (`FLIP_PAUSE_MS`, 0.5 s; the rim in `Board.svelte`, the plate's thickness on that
   edge), and flips the empty map back (the designer's call: x-axis, linear, 0.5 s each way; easing out and in was tried
-  and dropped, and so was the y-axis, which left a pause edge-on a blank screen). Only once it's flat do the tray's new
-  planets grow in, so the two don't move at once (the designer's call). Coming to the game page plays the second half
+  and dropped, and so was the y-axis, which left a pause edge-on a blank screen), the planets falling into the tray meanwhile, as at Start (the
+  designer's call; they used to grow in on the tray once the map was flat). Coming to the game page plays the second half
   of this: the map starts edge-on (`arriveEdgeOn`; its pause starts as the page slides in, `PAGE_SLIDE_MS`) and flips
   back. So does a game coming back (Resume, or a finished daily reopened), at the designer's wish, with its planets
   hovering above the gold edge as on the itch cover, upright, their centres on one line and a lane's concentric (the
   designer's call), the nearer ones larger and in front (their sizes by half the perspective, `SIZE_DEPTH`: in full, a
   medium in front of a giant left it a thin ring, unlike the tray's; the designer's call), each with a shadow on the plate, and going to their cells as the map comes flat (`ss.stand`; `standing` in
-  `Board.svelte`, a layer apart from the tilted map, using the same projection; `HOVER`, in cells). Play
-  new's first half doesn't do this: those planets flatten with the map, since they're leaving. The board can't be turned
+  `Board.svelte`, a layer apart from the tilted map, using the same projection, `hovering` in `utils.js`; `HOVER`, in
+  cells). On Start, Resume and Play new alike, the tray's planets start above the gold edge too, at the designer's wish, on
+  the same line and in front of the map's, and fall into the tray as the map flips flat (`ss.falling`; `lined` in
+  `Tray.svelte`), as if they stood a row nearer than the map's front one. So a planet marked right starts as one with the
+  tray's, and they part. On Resume they come in with the page; on Start they grow in above the edge once the page is in
+  (`growIn`, `FLIP_PAUSE_MS`), then fall; on Play new, the same once the map is edge-on. Play
+  new's first half doesn't lift the old game's planets: those on the map planets flatten with the map, since they're leaving. The board can't be turned
   and its cells can't be tapped while it flips (a turn costs, and would show nothing).
 - A real 3D turn of the planets was rejected: their speeds would show their depth, and hidden ones would show
   mid-turn, giving the puzzle away.
@@ -167,8 +172,8 @@ is heard only if the splash was tapped, and a phone's first tap is silent (a tou
   out or the map flips: `bump`.
 - Turning: `turn`, a rush of air panned the way the lineups slide, over the turn's length, a half turn's lower; `coin`
   as a charged turn lands; `settle` for a swipe let go short; a `tick` as a drag passes halfway to a side.
-- Flips: `flipAway` (rising, a glint as it goes edge-on), `flipBack` (falling, a thud as it lies flat), then `rise` as
-  the tray's planets grow in.
+- Flips: `flipAway` (rising, a glint as it goes edge-on), `flipBack` (falling, a thud as it lies flat); `rise` as
+  a new puzzle's planets grow in above the edge, before `flipBack` (a resumed game's are there already: none).
 - Prompts: `question` as one comes up, `dismiss` on No, `reset` on Reset Stats (and on tapping the splash, which wipes
   the saves). A win: `win`, chimes running up and ringing on over a bass gliding up an octave, after the old
   sprite's "won" (the designer's wish; its G B C D G made G C D G, as the music has no B), in place of a note at each of

@@ -1,10 +1,11 @@
 <script>
-	import { HOLD_MS, MAP, R, SIDES, SWIPE_PX } from './const';
+	import { HOLD_MS, MAP, R, SIDES, SIZE_DEPTH, SWIPE_PX } from './const';
 	import { elevation } from './logic';
 	import Icon from './Icon.svelte';
 	import Planet from './Planet.svelte';
 	import { sideAt, spinTo, ss, stopTurning, turnBy, turnHalf } from './shared.svelte';
 	import { sfx } from './sound.svelte';
+	import { hovering } from './utils';
 
 	// The view from the player's seat, edge-on: each lane seen along its line of sight, the planets centred on it, a
 	// bigger one behind showing around the ones in front of it, like an annular eclipse. Swiping it turns the board:
@@ -71,6 +72,27 @@
 		}
 
 		return out;
+	});
+
+	// Coming to a game, or a new one after Play new (ss.falling), the lineup starts above the map's gold edge, on one line with the planets hovering
+	// there and in front of them, and falls into the tray as the map flips flat: it moves as if it stood on the map's
+	// plane, a row nearer than the map's front one. Its sizes go by the map's front edge, not that far out: large enough
+	// to cover a planet of the same size on the map, with no rim of it showing, while two giants side by side stay apart.
+
+	// the map's centre from the tray's top: half the height of Board.svelte's board, which is right above
+	const MAP_Y = -175;
+
+	const lined = $derived.by(() => {
+		if (!ss.falling) {
+			return planets;
+		}
+
+		const grown = 1 + (hovering(0, HALF, lane, ss.flip).k - 1) * SIZE_DEPTH;
+
+		return planets.map((p) => {
+			const { x, y } = hovering(p.x, p.y - MAP_Y, lane, ss.flip);
+			return { ...p, x, y: y + MAP_Y, r: p.r * grown };
+		});
 	});
 
 	// a drag along the tray turns the board with it; a flick goes on to the next quarter, a slow drag settles on the nearest
@@ -172,7 +194,7 @@
 	onpointerup={onPointerUp}
 	onpointercancel={onPointerUp}
 >
-	<svg viewBox="-225 0 450 {H}" aria-hidden="true">
+	<svg viewBox="-225 0 450 {H}" class:falling={ss.falling} aria-hidden="true">
 		<defs>
 			<!-- a faint glow along the line of sight -->
 			<radialGradient id="sight">
@@ -188,8 +210,8 @@
 
 		<ellipse cx="0" cy={AXIS} rx={HALF + 40} ry="44" fill="url(#sight)" />
 
-		<g clip-path="url(#on-tray)">
-			{#each planets as p (p.id)}
+		<g clip-path={ss.falling ? null : 'url(#on-tray)'}>
+			{#each lined as p (p.id)}
 				<Planet x={p.x} y={p.y} r={p.r} size={p.v} />
 			{/each}
 		</g>
@@ -243,6 +265,11 @@
 		width: 450px;
 		height: 96px;
 		overflow: visible;
+	}
+
+	/* positioned, to come over the map and the planets hovering there, which are */
+	.tray > svg.falling {
+		position: relative;
 	}
 
 	/* No easing scale on press: on a phone (measured on a Pixel 6a) it made a good third of the turn's frames miss their

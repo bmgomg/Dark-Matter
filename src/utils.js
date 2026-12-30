@@ -1,5 +1,5 @@
 import { cubicInOut } from 'svelte/easing';
-import { DX } from './const';
+import { DX, FLIP_PERSPECTIVE, HOVER } from './const';
 
 export const windowSize = () => {
 	const d = document,
@@ -47,6 +47,19 @@ export const underMouse = (event, selectors) => {
 	}
 
 	return false;
+};
+
+// Where a planet hovering over the map is on screen while the map flips, from the map's centre: x, y its place when the
+// map is flat (y towards the player), flip as ss.flip, and k the perspective there. It's the same projection as the
+// map's CSS transform. Edge-on, every planet is on one line above the gold edge, and a lane's are concentric (so the
+// perspective's spread sideways fades out as the map nears edge-on).
+export const hovering = (x, y, cell, flip) => {
+	const t = (flip * Math.PI) / 2;
+	const c = Math.cos(t);
+	const s = Math.sin(t);
+	const k = FLIP_PERSPECTIVE / (FLIP_PERSPECTIVE - y * s);
+
+	return { x: x * (1 + (k - 1) * c), y: y * c * k - HOVER * cell * s, k };
 };
 
 export const focusOnApp = () => {

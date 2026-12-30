@@ -45,13 +45,18 @@ export const PAGE_SLIDE_MS = 500;
 // long: the page stays, so it's quicker.
 export const STRIP_SLIDE_MS = 400;
 // Play new: the map flips a quarter turn about its horizontal axis, its gold edge coming towards the player, till it's
-// edge-on, the next sky is charted out of sight, and it flips back, each way in this long, at an even pace. Coming to
-// the game page for a new puzzle, it starts edge-on and only flips back.
+// edge-on, the next sky is charted out of sight, its planets grow in above the edge, and it flips back, each way in this
+// long, at an even pace. Coming to the game page, it starts edge-on and only flips back.
 export const FLIP_MS = 500;
-// how long it stays edge-on, only its gold edge showing, before flipping back, at the least
+// how long it stays edge-on before flipping back, at the least, and how long a new puzzle's planets take to grow in there
 export const FLIP_PAUSE_MS = 500;
 // how far the player is from the map as it flips, in px; nearer makes the gold edge look wider
 export const FLIP_PERSPECTIVE = 1000;
+// Coming to a game, the planets hover over the map as it flips back: how high, in cells, and how much of the perspective
+// their sizes take (their places take it all). In full, a medium in the front row came out nearly as large as a giant in
+// the back one, leaving it a thin ring, unlike the tray's (the designer's call).
+export const HOVER = 0.62;
+export const SIZE_DEPTH = 0.5;
 // A wave across the map, from the north-west corner (a win's swells, a give-up's change-over): each cell this much after
 // the one before it. In a give-up, the true planets grow in GROW_GAP_MS after the wrong ones start to shrink.
 export const CELL_DELAY_MS = 60;
