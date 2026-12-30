@@ -35,7 +35,7 @@ export const newStats = () => ({ plays: 0, solved: 0, total: 0, best: 0 });
 // level: the level last played, in either; slot: the save now loaded, which is the level's, or its daily's
 // now: the clock, to the second, for what goes by the time of day
 // angle: the board's angle on screen, in degrees clockwise; between steps while it turns
-// rise: 1 while the horizon's spheres are still below it (a new puzzle), easing to 0
+// rise: 1 while the tray's planets are still to come (Play new, till the map has flipped back), easing to 0 as they grow
 // sel: the cell being marked, [i, j], while the palette is up
 // drag: the cell whose planet is being dragged, [i, j], while it is
 // cursor: the keyboard's cell, [i, j]; cursorOn: while it shows, which only keyboard use brings about
@@ -171,11 +171,13 @@ export const stopTurning = () => {
 // what's waiting its moment: the map flipping back from edge-on
 let pending;
 
-// whatever a flip was about to do, it won't
+// whatever a flip was about to do, it won't, nor the growing of the tray's planets that follows it
 const stopFlip = () => {
 	clearTimeout(pending);
 	cancelAnimationFrame(tweens.flip);
+	cancelAnimationFrame(tweens.rise);
 	delete tweens.flip;
+	delete tweens.rise;
 };
 
 // the board comes to rest on a quarter turn: count the turns it took and the side now in view
@@ -263,7 +265,8 @@ export const turnHalf = (dir) => {
 };
 
 // The map, edge-on with only its gold edge showing, flips back to flat, a pause after t0 (so a slow puzzle doesn't add
-// to it). Only then do the tray's new planets rise, so the two don't move at once.
+// to it). After Play new, only then do the tray's planets rise, so the two don't move at once; coming to the game page,
+// they're there already (arriveEdgeOn).
 const flipBack = (t0, pause = FLIP_PAUSE_MS) => {
 	clearTimeout(pending);
 	pending = setTimeout(
@@ -275,8 +278,11 @@ const flipBack = (t0, pause = FLIP_PAUSE_MS) => {
 				FLIP_MS,
 				() => {
 					delete ss.stand;
-					sfx.rise();
-					tween('rise', 0, 700);
+
+					if (ss.rise) {
+						sfx.rise();
+						tween('rise', 0, 700);
+					}
 				},
 				linear
 			);
@@ -305,13 +311,13 @@ export const playNew = () => {
 // Coming to the game page: the map starts edge-on and flips back, as in the second half of Play new. Its pause starts as
 // the page starts sliding in, so it's seen for all of it. For a new puzzle, unless one was dealt earlier and never touched,
 // which is still new to the player: the launcher offers it under Start. For a game resumed (or a finished daily reopened),
-// its planets stand on the gold edge, and go to their cells as the map comes flat.
+// its planets stand on the gold edge, and go to their cells as the map comes flat. Either way the tray's planets are in
+// sight from the start, below the map, and hold still while it flips.
 const arriveEdgeOn = async (resumed) => {
 	const t0 = performance.now();
 
 	stopFlip();
 	ss.flip = 1;
-	ss.rise = 1;
 
 	if (resumed) {
 		ss.stand = true;
@@ -319,14 +325,18 @@ const arriveEdgeOn = async (resumed) => {
 		delete ss.stand;
 
 		if (!ss.pzl || ss.pzl.over) {
+			// (a finished puzzle's lineup doesn't show while the next one is made)
+			ss.rise = 1;
 			await newPuzzle();
 		}
 	}
 
+	ss.rise = 0;
+
 	flipBack(t0, PAGE_SLIDE_MS + FLIP_PAUSE_MS);
 };
 
-// the new planets stay down till the map has flipped back (flipBack)
+// the new planets stay down till the map has flipped back (flipBack), or till arriveEdgeOn shows them
 export const newPuzzle = async () => {
 	const { N, diff } = level();
 	const day = ss.daily ? dayOf() : undefined;

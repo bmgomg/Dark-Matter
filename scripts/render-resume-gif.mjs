@@ -273,7 +273,7 @@ try {
 	await mouse('mouseMoved', PARKED);
 	await evaluate('delete __s.ss.launcher; __s.onPlay(__s.ss.level)');
 
-	// the page's fade-in and the pause edge-on (750 ms), the flip (500), the tray's planets growing in (700)
+	// the page sliding in and the pause edge-on (1 s), the flip (500 ms), the tray's planets in sight throughout
 	await play(2);
 	await play(1.2);
 

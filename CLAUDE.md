@@ -123,7 +123,9 @@ from the prototype, `edgewise.html`, and its brief, `edgewise-brief.md` (rules, 
   designer's call), the nearer ones larger and in front (their sizes by half the perspective, `SIZE_DEPTH`: in full, a
   medium in front of a giant left it a thin ring, unlike the tray's; the designer's call), each with a shadow on the plate, and going to their cells as the map comes flat (`ss.stand`; `standing` in
   `Board.svelte`, a layer apart from the tilted map, using the same projection; `HOVER`, in cells). Play
-  new's first half doesn't do this: those planets flatten with the map, since they're leaving. The board can't be turned
+  new's first half doesn't do this: those planets flatten with the map, since they're leaving. On Start and Resume alike,
+  the tray's planets are in sight from the start, sliding in with the page and holding still under the flip (the
+  designer's wish); only Play new's grow in after it. The board can't be turned
   and its cells can't be tapped while it flips (a turn costs, and would show nothing).
 - A real 3D turn of the planets was rejected: their speeds would show their depth, and hidden ones would show
   mid-turn, giving the puzzle away.
@@ -167,8 +169,8 @@ is heard only if the splash was tapped, and a phone's first tap is silent (a tou
   out or the map flips: `bump`.
 - Turning: `turn`, a rush of air panned the way the lineups slide, over the turn's length, a half turn's lower; `coin`
   as a charged turn lands; `settle` for a swipe let go short; a `tick` as a drag passes halfway to a side.
-- Flips: `flipAway` (rising, a glint as it goes edge-on), `flipBack` (falling, a thud as it lies flat), then `rise` as
-  the tray's planets grow in.
+- Flips: `flipAway` (rising, a glint as it goes edge-on), `flipBack` (falling, a thud as it lies flat), then, after
+  Play new only, `rise` as the tray's planets grow in.
 - Prompts: `question` as one comes up, `dismiss` on No, `reset` on Reset Stats (and on tapping the splash, which wipes
   the saves). A win: `win`, chimes running up and ringing on over a bass gliding up an octave, after the old
   sprite's "won" (the designer's wish; its G B C D G made G C D G, as the music has no B), in place of a note at each of
